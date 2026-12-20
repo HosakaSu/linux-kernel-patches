@@ -15,8 +15,9 @@ import sys
 import tempfile
 import time
 import tomllib
+import zlib
 from collections import Counter, defaultdict
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from email.utils import parseaddr, parsedate_to_datetime
 from pathlib import Path
 from urllib.parse import quote, unquote
@@ -24,7 +25,7 @@ from urllib.parse import quote, unquote
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = tomllib.loads((ROOT / 'config.toml').read_text())
 RULES = tomllib.loads((ROOT / 'overrides.toml').read_text())
-EMAILS = CONFIG['emails']
+EMAILS = [a.lower() for a in CONFIG['emails']]
 RELAYS = {'devnull+' + a.replace('@', '.') + '@kernel.org': a for a in EMAILS}
 LORE = 'https://lore.kernel.org/all/'
 INDEX = 'data/archive.json'
@@ -87,8 +88,7 @@ def unpack(data):
     sep = rb'(?m)^From mboxrd@z Thu Jan  1 00:00:00 1970\r?\n'
     require(re.match(sep, data) and data.endswith(b'\n'), 'empty, HTML or incomplete mbox')
     parts = re.split(sep, data)[1:]
-    require(all(b'\n\n' in p.replace(b'\r\n', b'\n') and
-                re.search(br'(?im)^Message-ID:', p) for p in parts), 'damaged mbox')
+    require(all(b'\n\n' in p.replace(b'\r\n', b'\n') for p in parts), 'damaged mbox')
     return [re.sub(br'(?m)^>(>*From )', br'\1', p) for p in parts]
 
 
@@ -96,16 +96,21 @@ def fetch(url, post=False, raw=False):
     for attempt in range(3):
         time.sleep(.4 * 3**attempt)
         try:
-            b = run('curl', '-q', '-fsSL', '--proto', '=https', '--max-time', '60',
-                    '--max-filesize', '100000000', *(['-d', ''] if post else []), url)
+            response = run('curl', '-q', '-sSL', '--proto', '=https', '--max-time', '60',
+                           '--max-filesize', '100000000', '-w', '%{http_code}',
+                           *(['-d', ''] if post else []), url)
+            b, code = response[:-3], response[-3:]
+            if post and code == b'404' and b.strip() == b'No results found':
+                return []
+            require(code == b'200', f'HTTP {code.decode(errors="replace")}')
             if raw:
                 require(re.search(br'(?im)^Message-ID:', b) and b.endswith(b'\n')
                         and not b.lstrip().startswith(b'<'), 'invalid raw message')
                 return [b]
             return unpack(b)
-        except (OSError, EOFError, ValueError, subprocess.SubprocessError) as exc:
+        except (OSError, EOFError, ValueError, zlib.error, subprocess.SubprocessError) as exc:
             if attempt == 2:
-                raise RuntimeError(f'{url} failed ({type(exc).__name__})') from exc
+                raise RuntimeError(f'{url} failed ({exc})') from exc
 
 
 def search(query):
@@ -139,9 +144,19 @@ def linked(body):
     return ids
 
 
-def parse(raw):
-    m = email.message_from_bytes(raw, policy=email.policy.default)
-    ident = mid(m['Message-ID'])
+def message(raw):
+    try:
+        m = email.message_from_bytes(raw, policy=email.policy.default)
+        return m, mid(m['Message-ID'])
+    except (ValueError, IndexError, email.errors.MessageError):
+        REVIEW.append((digest(raw), 'invalid Message-ID'))
+        return None, None
+
+
+def parse(raw, headers=None):
+    m, ident = headers or message(raw)
+    if not ident:
+        return None
     subject = ' '.join(str(m['Subject'] or '').split())
     sender = parseaddr(str(m['From']))[1].lower()
     submitter = RELAYS.get(sender, sender)
@@ -157,13 +172,23 @@ def parse(raw):
                      r'linux-[\w-]+@|devicetree@|netdev@)', recipient, re.I):
         REVIEW.append((ident, 'verify project/list'))
         return None
-    meta, msg, diff = info(raw)
-    author = meta.get('Email', '').lower()
     prefix = ''.join(re.findall(r'\[[^]]+\]', subject))
-    part = re.search(r'\b(\d{1,4})/(\d{1,4})\b', prefix)
+    part = re.search(r'\b(\d+)/(\d+)\b', prefix)
+    if part and any(len(x) > 4 for x in part.groups()):
+        REVIEW.append((ident, 'invalid numbering'))
+        return None
     n, total = map(int, part.groups()) if part else (1, 1)
     version = re.search(r'(?i)\bv(\d+)\b', prefix)
-    require(n <= total and total, 'invalid numbering')
+    if not total or n > total or (version and len(version[1]) > 4):
+        REVIEW.append((ident, 'invalid numbering'))
+        return None
+    try:
+        sent = parsedate_to_datetime(str(m['Date']))
+    except (ValueError, TypeError, OverflowError):
+        REVIEW.append((ident, 'invalid Date'))
+        return None
+    meta, msg, diff = info(raw)
+    author = meta.get('Email', '').lower()
     body = msg.decode(errors='replace')
     if sender in RELAYS:
         contacts = {parseaddr(str(m[k]))[1].lower() for k in
@@ -182,7 +207,7 @@ def parse(raw):
         return None
     refs = re.findall('<([^<>]+)>', str(m['References'] or '') + str(m['In-Reply-To'] or ''))
     change = re.search(r'(?im)^change-id:\s*(\S+)', body + '\n' + diff.decode(errors='replace'))
-    return dict(id=ident, subject=subject, date=parsedate_to_datetime(str(m['Date'])).isoformat(),
+    return dict(id=ident, subject=subject, date=sent.isoformat(),
                 author=author, name=meta.get('Author', ''), submitter=submitter,
                 via='relay' if sender in RELAYS else 'direct', delegated=bool(n and author not in EMAILS),
                 version=int(version[1]) if version else 1, resend=bool(re.search('(?i)resend', prefix)),
@@ -276,18 +301,20 @@ def sync(db, args):
     def consume(raws, source):
         ids = set()
         for raw in sorted(set(raws), key=len):
-            m = email.message_from_bytes(raw, policy=email.policy.default)
-            ident = mid(m['Message-ID'])
+            m, ident = message(raw)
+            if not ident:
+                continue
             ids.add(ident)
             if ident in RULES['exclude']:
                 rejected[ident] = 'manual exclusion'
                 continue
             if ident in copies and copies[ident] == raw:
                 continue
-            r = parse(raw)
+            r = parse(raw, (m, ident))
             if not r:
                 rejected[ident] = 'not a verified submission'
-                if re.match(r'(?i)^\[PATCH', str(m['Subject'])) and any(a.encode() in raw for a in EMAILS):
+                if (parseaddr(str(m['From']))[1].lower() not in (*EMAILS, *RELAYS)
+                        and re.match(r'(?i)^\[PATCH', str(m['Subject'])) and any(a.encode() in raw for a in EMAILS)):
                     meta, msg, diff = info(raw)
                     if meta.get('Email', '').lower() in EMAILS and paths(diff):
                         for link in linked(msg.decode(errors='replace')):
@@ -303,13 +330,17 @@ def sync(db, args):
         coverage.append(f'{source}\t{len(raws)}\t{len(ids)}')
         return ids
 
-    queries = [f'{f}:{a}' for a in EMAILS for f in ('f', 'b')]
-    queries += ['f:' + k for k,v in RELAYS.items() if v.endswith('@gmail.com')] + CONFIG['search']
-    for q in queries:
+    primary = [f'{f}:{a}' for a in EMAILS for f in ('f', 'b')]
+    primary_ids = set()
+    for q in primary + ['f:' + k for k in RELAYS] + CONFIG['search']:
         try:
-            consume(search(q), q)
+            ids = consume(search(q), q)
+            if q in primary:
+                primary_ids.update(ids)
         except RuntimeError as e:
             ERRORS.append(str(e))
+    if not primary_ids.intersection(found):
+        ERRORS.append('empty primary author and body searches')
     sources = {}
     for ident in sorted({r['message_id'] for r in rows} | set(args.mid)):
         if ident in found:
@@ -376,6 +407,10 @@ def ancestor(sha, tip):
         return False
 
 
+def version_key(tag):
+    return tuple(map(int, tag[1:].split('.')))
+
+
 def releases(refs):
     tags = {}
     for line in refs.splitlines():
@@ -383,7 +418,7 @@ def releases(refs):
         tag = ref.removeprefix('refs/tags/').removesuffix('^{}')
         if re.fullmatch(r'v\d+\.\d+', tag) and (tag not in tags or ref.endswith('^{}')):
             tags[tag] = sha
-    return sorted(tags.items(), key=lambda t: tuple(map(int, t[0][1:].split('.'))))
+    return sorted(tags.items(), key=lambda t: version_key(t[0]))
 
 
 def first_release(sha, tags):
@@ -413,6 +448,8 @@ def remote_refs(*args):
 
 def refs(tree, branches, since):
     main = tree == MAIN
+    optional = CONFIG.get('optional_branches', {}).get(tree, [])
+    branches = branches + optional
     url = GH + '.git' if main else KERNEL + tree + '.git'
     print('Checking', tree, flush=True)
     lines = remote_refs('--symref', url, 'HEAD', *['refs/heads/' + b for b in branches]).splitlines()
@@ -420,9 +457,9 @@ def refs(tree, branches, since):
             if re.match(r'[a-f0-9]{40}\s+refs/heads/', s)}
     fetch = []
     for branch in branches:
-        if branch not in tips:
+        if branch not in tips and branch not in optional:
             ERRORS.append(f'missing ref {tree}/{branch}')
-        elif not exists(tips[branch]):
+        elif branch in tips and not exists(tips[branch]):
             fetch.append('+refs/heads/' + branch + ':refs/archive/' + tree + '/' + branch)
     if fetch:
         # kernel.org does not advertise filtering. Verify mirror objects against canonical refs.
@@ -493,6 +530,19 @@ def match(patches, author, body, diff):
     return None, 'shared patch-id' if same else 'unmatched author commit'
 
 
+def evidence_status(r):
+    active = r['evidence']
+    if any(e['release'] for e in active):
+        return 'Released'
+    if any(e['tree'] == MAIN for e in active):
+        return 'Mainlined'
+    if active:
+        return 'Applied'
+    if r.get('previous'):
+        return 'Needs verification'
+    return 'Submitted' if r['number'] else 'Cover'
+
+
 def status(db):
     records = list(db['messages'].values())
     patches = [r for r in records if r['number']]
@@ -507,6 +557,7 @@ def status(db):
         git('fetch', '--no-tags', '--filter=tree:0', '--shallow-since=' + since,
             'torvalds', '+refs/heads/master:refs/archive/main', timeout=480)
     heads = refs(MAIN, ['master'], since)
+    require((MAIN, 'master') in heads, 'missing mainline master')
     main = heads[MAIN, 'master']
     write(start, since)
     tags = []
@@ -520,18 +571,23 @@ def status(db):
         require(len(tags) >= 2, 'missing official tag range')
     except (ValueError, subprocess.SubprocessError) as exc:
         ERRORS.append('tags: ' + str(exc))
+    unavailable = set()
     for tree, branches in CONFIG['branches'].items():
         try:
             heads.update(refs(tree, branches, since))
+            unavailable.update((tree, b) for b in branches if (tree, b) not in heads)
         except (ValueError, subprocess.SubprocessError) as exc:
             ERRORS.append(tree + ' ' + str(exc))
+            unavailable.update((tree, b) for b in branches + CONFIG.get('optional_branches', {}).get(tree, []))
     print(f'Checked {len(heads)} branch tips and {len(tags)} release tags since {since}', flush=True)
     tips = list(set(heads.values()))
-    authors = git('log', '--no-merges', '--fixed-strings', *['--author=<' + a + '>' for a in EMAILS],
+    authors = git('log', '--no-merges', '-i', '--fixed-strings', *['--author=<' + a + '>' for a in EMAILS],
                   '--format=%H %ae', *tips).splitlines()
     matches = defaultdict(list)
+    failed_diffs = set()
     for line in authors:
         sha, author = line.split()
+        author = author.lower()
         if author not in EMAILS:
             continue
         origins = [(MAIN, 'master')] if ancestor(sha, main) else [
@@ -542,6 +598,7 @@ def status(db):
             diff = get_diff(origins[0][0], sha)
         except (ValueError, subprocess.SubprocessError) as exc:
             ERRORS.append(sha + ' ' + str(exc))
+            failed_diffs.add(sha)
             continue
         r, method = match(patches, author, body, diff)
         if not r:
@@ -552,32 +609,38 @@ def status(db):
             matches[r['id']].append(dict(sha=sha, tree=tree, branch=branch, method=method,
                                          url=commit_url(tree, sha), release=release))
     tested = db['tested']
-    for sha in git('log', '--format=%H', '--fixed-strings',
+    for sha in git('log', '--format=%H', '-i', '--fixed-strings',
                    *['--grep=<' + a + '>' for a in EMAILS], main).splitlines():
         body = git('log', '-1', '--format=%B', sha)
         trailers = run('git', 'interpret-trailers', '--parse', data=body.encode()).decode()
-        if set(re.findall(r'(?im)^Tested-by:.*<([^>]+)>', trailers)).intersection(EMAILS):
+        if set(re.findall(r'(?m)^tested-by:.*<([^>]+)>', trailers.lower())).intersection(EMAILS):
             tested[sha] = dict(subject=body.splitlines()[0], url=commit_url(MAIN, sha),
                                release=first_release(sha, tags) or tested.get(sha, {}).get('release'))
     for r in patches:
         new = matches[r['id']]
+        mainlined = any(n['tree'] == MAIN for n in new)
         for e in r['evidence']:
             key = e['tree'], e['branch']
-            if key in heads and not ancestor(e['sha'], heads[key]):
-                REVIEW.append((r['id'], 'ref changed ' + e['sha']))
-                r.setdefault('previous', {})[e['sha']] = e
-                if not new:
-                    r['status'] = 'Needs verification'
-            elif key not in heads or ERRORS:
-                if not any(n['sha'] == e['sha'] and n['tree'] == e['tree'] for n in new):
-                    new.append(e)
-            for n in new:
-                if n['sha'] == e['sha'] and e['release']:
-                    n['release'] = e['release']
+            current = next((n for n in new if (n['tree'], n['branch']) == key
+                            and n['sha'] == e['sha']), None)
+            if current:
+                current['release'] = current['release'] or e['release']
+                continue
+            if mainlined and e['tree'] != MAIN:
+                continue
+            if key in unavailable or e['sha'] in failed_diffs:
+                new.append(e)
+                continue
+            reachable = key in heads and exists(e['sha']) and ancestor(e['sha'], heads[key])
+            reason = 'match lost' if reachable else 'ref changed'
+            REVIEW.append((r['id'], reason + ' ' + e['sha']))
+            r.setdefault('previous', {})[e['sha']] = e
+        for e in new:
+            r.get('previous', {}).pop(e['sha'], None)
+        if not r.get('previous'):
+            r.pop('previous', None)
         r['evidence'] = sorted(new, key=lambda e: (e['tree'], e['branch'], e['sha']))
-        if new:
-            r['status'] = ('Released' if any(e['release'] for e in new) else
-                           'Mainlined' if any(e['tree'] == MAIN for e in new) else 'Applied')
+        r['status'] = evidence_status(r)
         for e in new:
             if e['tree'] == MAIN:
                 reverts = git('log', '--format=%H', '--fixed-strings',
@@ -611,6 +674,12 @@ def aggregate(batch):
     return f'{landed}/{total}', state
 
 
+def mail_time(r):
+    sent = datetime.fromisoformat(r['date'])
+    # RFC 5322 -0000 denotes UTC without local timezone information.
+    return sent if sent.tzinfo else sent.replace(tzinfo=timezone.utc)
+
+
 def documents(db):
     rows = list(db['messages'].values())
     groups = defaultdict(list)
@@ -627,7 +696,7 @@ def documents(db):
     history = ['# Submission history', '', 'Each row links to the public email and its archived bytes. '
                'Numbers identify individual patches. A cover has number zero.', '']
     latest = {k[0]:k for k in sorted(groups)}
-    for key in sorted(groups, key=lambda k:(max(r['date'] for r in groups[k]), k), reverse=True):
+    for key in sorted(groups, key=lambda k:(max(map(mail_time, groups[k])), k), reverse=True):
         batch = sorted(groups[key], key=lambda r:r['number'])
         top = batch[0]
         title = esc(re.sub(r'^(?:\[[^]]+\]\s*)+', '', top['subject']))
@@ -638,14 +707,15 @@ def documents(db):
             ev = [e for r in batch for e in r['evidence']]
             maint = '<br>'.join(evidence(e) for e in ev if e['tree'] != MAIN)
             land = '<br>'.join(evidence(e) for e in ev if e['tree'] == MAIN)
-            versions = ', '.join(sorted({e['release'] for e in ev if e['release']}))
+            versions = ', '.join(sorted({e['release'] for e in ev if e['release']}, key=version_key))
             summary.append(f"| {title} | {rev} | {top['date'][:10]} | {key[0].split('/')[0]} | {count} | "
                            f"{state} | [thread]({top['lore']}) | {maint or '–'} | {land or '–'} | "
                            f"{versions or '–'} | [files]({directory}/) |")
         history.extend([f"## {key[0]} {rev}", '', '| Date | No. | Submission | Status | Evidence |',
                         '|---|---|---|---|---|'])
         for r in batch:
-            details = [evidence(e) + ' ' + e['method'] + ' ' + (e['release'] or '') for e in r['evidence']]
+            details = [' '.join(filter(None, (evidence(e), esc(e['method']), e['release'])))
+                       for e in r['evidence']]
             details.extend(f'[forward]({lore(i)})' for i in r['forwards'])
             details.extend('[revert](' + commit_url(MAIN,s) + ')' for s in r.get('reverts', []))
             details.extend('Previous ' + evidence(e) for e in r.get('previous', {}).values())
@@ -683,16 +753,16 @@ def check(db, rendered=True):
         parsed = parse(raw)
         require(parsed and parsed['id'] == ident and all(
             r[k] == v for k,v in parsed.items() if k not in ('status','evidence')), f'bad archive {ident}')
-        for e in r['evidence']:
+        for e in [*r['evidence'], *r.get('previous', {}).values()]:
+            branch = e['branch']
             require(e['url'] == commit_url(e['tree'], e['sha']) and
-                    e['branch'] in (['master'] if e['tree']==MAIN else CONFIG['branches'][e['tree']])
+                    (branch == 'master' if e['tree'] == MAIN else
+                     all(re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.-]*', part)
+                         and '..' not in part and not part.endswith(('.', '.lock'))
+                         for part in branch.split('/')))
                     and (not e['release'] or (e['tree']==MAIN and re.fullmatch(r'v\d+\.\d+', e['release']))),
                     'invalid commit evidence')
-        statuses = ['Released' if e['release'] else 'Mainlined' if e['tree']==MAIN else 'Applied'
-                    for e in r['evidence']]
-        require(r['status'] == next((s for s in ('Released','Mainlined','Applied') if s in statuses),
-                                    'Needs verification' if r.get('previous') else parsed['status']),
-                f'inconsistent state {ident}')
+        require(r['status'] == evidence_status(r), f'inconsistent state {ident}')
     for sha, t in db['tested'].items():
         require(t['url'] == commit_url(MAIN,sha) and
                 (not t['release'] or re.fullmatch(r'v\d+\.\d+', t['release'])), 'bad Tested-by evidence')
@@ -703,6 +773,29 @@ def check(db, rendered=True):
     if rendered:
         for path, content in documents(db).items():
             require(safe(path).read_bytes() == content.encode(), 'rerun render for ' + path)
+
+
+def report(before, records):
+    review = sorted(set(REVIEW))
+    write('.cache/review.tsv', ''.join(f'{i}\t{why}\n' for i,why in review))
+    added = sorted(records.keys() - before.keys())
+    changed = sorted(i for i in before if records[i]['status'] != before[i])
+    missing = [(i, why) for i, why in review if why == 'absent from current search, retained']
+    summary = (f'Added {len(added)}, status changes {len(changed)}, '
+               f'missing {len(missing)}, review {len(review)}, errors {len(ERRORS)}')
+    print(summary)
+    if os.getenv('GITHUB_STEP_SUMMARY'):
+        with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as f:
+            print(summary, file=f)
+            for i in added:
+                print('- Added ' + esc(records[i]['path']), file=f)
+            for i in changed:
+                print(f"- {esc(records[i]['path'])} {before[i]} -> {records[i]['status']}", file=f)
+            for i, _ in missing:
+                print('- Missing ' + esc(i) + ' (retained)', file=f)
+            for i, why in review:
+                if (i, why) not in missing:
+                    print('- Review ' + esc(i + ' ' + why), file=f)
 
 
 def main():
@@ -733,18 +826,7 @@ def main():
         if step in ('sync','status'):
             write(INDEX, json.dumps(db, ensure_ascii=False, indent=2, sort_keys=True) + '\n')
     if 'sync' in steps or 'status' in steps:
-        review = sorted(set(REVIEW))
-        write('.cache/review.tsv', ''.join(f'{i}\t{why}\n' for i,why in review))
-        changes = sum(i in before and r['status'] != before[i] for i,r in db['messages'].items())
-        missing = sum('absent' in why for _,why in review)
-        summary = (f"Added {len(db['messages'])-len(before)}, status changes {changes}, "
-                   f"missing {missing}, review {len(review)}, errors {len(ERRORS)}")
-        print(summary)
-        if os.getenv('GITHUB_STEP_SUMMARY'):
-            with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as f:
-                print(summary, file=f)
-                for i,why in review:
-                    print('- ' + esc(i + ' ' + why), file=f)
+        report(before, db['messages'])
     for error in ERRORS:
         print('Retry:', error, file=sys.stderr)
     return int(bool(ERRORS))

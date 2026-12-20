@@ -1,10 +1,11 @@
-import json
 import gzip
+import json
 import os
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from scripts import archive as a
@@ -99,9 +100,16 @@ class MailTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 a.search('x')
             self.assertEqual(run.call_count,3)
-        with patch.object(a,'run',return_value=b'<!DOCTYPE html>verify\n'):
+        for response in (b'<!DOCTYPE html>verify\n200', b'bad gateway502', b'not found404',
+                         b'\x1f\x8bgarbage200', gzip.compress(mail())[:-4] + b'200'):
+            with self.subTest(response=response[:10]), patch.object(a,'run',return_value=response):
+                with self.assertRaises(RuntimeError):
+                    a.search('x')
+        with patch.object(a, 'run', return_value=b'No results found\n404') as run:
+            self.assertEqual(a.search('f:unknown'), [])
+            self.assertEqual(run.call_count, 1)
             with self.assertRaises(RuntimeError):
-                a.search('x')
+                a.fetch(a.lore('missing@example.org') + 'raw', raw=True)
 
 
 class RepositoryTests(unittest.TestCase):
@@ -110,6 +118,60 @@ class RepositoryTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.addCleanup(os.chdir,os.getcwd())
         os.chdir(tmp.name)
+        self.enterContext(patch.object(a, 'ERRORS', []))
+        self.enterContext(patch.object(a, 'REVIEW', []))
+        self.db = dict(messages={}, tested={})
+        self.args = SimpleNamespace(task='missing', mid=[])
+
+    def test_malformed_candidates_and_empty_relays(self):
+        invalid = [mail(ident='bad'), mail().replace(b'Message-ID:', b'X-Ignored:'),
+                   mail('[PATCH 2/1] foo', ident='number@example.org'),
+                   mail(ident='date@example.org').replace(b'1 May', b'99 May')]
+        sep = b'From mboxrd@z Thu Jan  1 00:00:00 1970\n'
+        packed = gzip.compress(b''.join(sep + b for b in [*invalid, mail()]))
+        with patch.object(a, 'search', side_effect=lambda q: a.unpack(packed)
+                          if q == 'f:' + a.EMAILS[0] else []) as query:
+            a.sync(self.db, self.args)
+        for relay in a.RELAYS:
+            query.assert_any_call('f:' + relay)
+        self.assertFalse(a.ERRORS)
+        self.assertEqual(list(self.db['messages']), ['Ab+c/d%@example.org'])
+        self.assertCountEqual([why for _,why in a.REVIEW],
+                              ['invalid Message-ID'] * 2 + ['invalid numbering', 'invalid Date'])
+        with patch.object(a, 'search', side_effect=lambda q: [mail()] if q in a.CONFIG['search'] else []):
+            a.sync(self.db, self.args)
+        self.assertTrue(any('empty primary' in e for e in a.ERRORS))
+
+    def test_summary(self):
+        before = {'changed': 'Submitted', 'absent@example.org': 'Submitted'}
+        rows = {'changed': dict(path='old.patch', status='Applied'),
+                'absent@example.org': dict(path='absent.patch', status='Submitted'),
+                'new': dict(path='0000-cover.eml', status='Cover')}
+        a.REVIEW.extend([('absent@example.org', 'absent from current search, retained'),
+                         ('<untrusted>', 'inspect format')])
+        with patch.dict(os.environ, GITHUB_STEP_SUMMARY='summary'):
+            a.report(before, rows)
+        text = Path('summary').read_text()
+        for part in ('Added 0000-cover.eml', 'old.patch Submitted -> Applied',
+                     'Missing absent@example.org', 'Review &lt;untrusted&gt; inspect format'):
+            self.assertIn(part, text)
+
+    def test_document_order_and_spacing(self):
+        with patch.object(a, 'search', return_value=[mail('[PATCH] earlier'),
+                                                     mail('[PATCH] later', ident='later@example.org')]):
+            a.sync(self.db, self.args)
+        rows = self.db['messages']
+        earlier = rows['Ab+c/d%@example.org']
+        earlier['date'] = '2026-05-02T01:00:00+08:00'
+        rows['later@example.org']['date'] = '2026-05-01T22:00:00-04:00'
+        earlier['evidence'] = [dict(tree=a.MAIN, branch='master', sha=str(i)*40,
+                                    method='link', release=v)
+                               for i,v in enumerate([None, 'v7.10', 'v7.9'])]
+        docs = a.documents(self.db)
+        for text in docs.values():
+            self.assertLess(text.index('later'), text.index('earlier'))
+        self.assertIn('v7.9, v7.10', docs['README.md'])
+        self.assertNotIn(' <br>', docs['CONTRIBUTIONS.md'])
 
     def test_release(self):
         a.run('git','init','-q',a.DB)
@@ -153,3 +215,104 @@ class RepositoryTests(unittest.TestCase):
             a.write('link/out','bad')
         with self.assertRaises(ValueError):
             a.write('../out','bad')
+
+
+class TrackingTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(tmp.name)
+        self.enterContext(patch.object(a, 'ERRORS', []))
+        self.enterContext(patch.object(a, 'REVIEW', []))
+        self.tree = 'mkl/linux-can-next'
+        self.enterContext(patch.dict(a.CONFIG, branches={self.tree: ['main']},
+                                     optional_branches={self.tree: ['topic']}))
+        self.db = dict(messages={}, tested={})
+        self.args = SimpleNamespace(task='missing', mid=[])
+        with patch.object(a, 'search', return_value=[mail()]):
+            a.sync(self.db, self.args)
+        self.row = next(iter(self.db['messages'].values()))
+
+        a.run('git', 'init', '-q', a.DB)
+        a.git('remote', 'add', 'torvalds', a.GH + '.git')
+        path = Path(a.DB) / 'drivers/foo.c'
+        path.parent.mkdir()
+        def commit(content, author, subject):
+            path.write_text(content)
+            a.git('add', 'drivers/foo.c')
+            a.git('-c', 'user.name=Author', '-c', 'user.email=' + author, 'commit', '-qm', subject)
+            return a.git('rev-parse', 'HEAD')
+        self.base = commit('old\n', 'other@example.org',
+                           'base\n\nTested-by: Liu <' + a.EMAILS[1].upper() + '>')
+        self.sha = commit('new\n', a.EMAILS[0].upper(), 'patch')
+        self.master = self.base
+        self.topic = self.sha
+        self.enterContext(patch.object(a, 'remote_refs', side_effect=self.remote))
+
+    def remote(self, *args):
+        if '--tags' in args:
+            return f'{self.base} refs/tags/v7.9\n{self.sha} refs/tags/v7.10'
+        if a.GH + '.git' in args:
+            return f'{self.master} refs/heads/master'
+        if self.topic == 'offline':
+            raise subprocess.TimeoutExpired('ls-remote', 60)
+        refs = f'{self.base} refs/heads/main'
+        if self.topic and 'refs/heads/topic' in args:
+            refs += f'\n{self.topic} refs/heads/topic'
+        return refs
+
+    def track(self):
+        a.ERRORS.clear()
+        a.REVIEW.clear()
+        a.status(self.db)
+        a.write(a.INDEX, json.dumps(self.db))
+        a.check(self.db, False)
+        return self.row['status']
+
+    def test_topic_deletion_and_failure(self):
+        self.assertEqual(self.track(), 'Applied')
+        self.assertIn(self.base, self.db['tested'])
+        self.topic = 'offline'
+        self.assertEqual(self.track(), 'Applied')
+        self.assertTrue(a.ERRORS)
+        self.topic = None
+        self.assertEqual(self.track(), 'Needs verification')
+        self.assertFalse(a.ERRORS)
+        self.assertIn(self.sha, self.row['previous'])
+        self.assertFalse(self.row['evidence'])
+        self.assertTrue(any('ref changed' in why for _, why in a.REVIEW))
+
+    def test_topic_removed_from_config(self):
+        self.assertEqual(self.track(), 'Applied')
+        a.CONFIG['optional_branches'] = {}
+        a.check(self.db, False)
+        self.assertEqual(self.track(), 'Needs verification')
+        self.assertFalse(a.ERRORS)
+        self.row['previous'][self.sha]['branch'] = '../unsafe'
+        with self.assertRaisesRegex(ValueError, 'invalid commit evidence'):
+            a.check(self.db, False)
+
+    def test_mainline_supersedes_topic(self):
+        self.assertEqual(self.track(), 'Applied')
+        self.master = self.sha
+        self.topic = self.base
+        self.assertEqual(self.track(), 'Released')
+        self.assertEqual([e['tree'] for e in self.row['evidence']], [a.MAIN])
+        self.assertFalse(a.REVIEW)
+        self.topic = None
+        self.assertEqual(self.track(), 'Released')
+        self.assertFalse(a.REVIEW or a.ERRORS)
+
+    def test_lost_unique_match(self):
+        self.master = self.sha
+        self.assertEqual(self.track(), 'Released')
+        self.assertEqual(self.row['evidence'][0]['method'], 'unique stable patch-id')
+        resend = mail('[PATCH RESEND] foo', ident='resend@example.org')
+        with patch.object(a, 'search', return_value=[mail(), resend]):
+            a.sync(self.db, self.args)
+        self.assertEqual(self.track(), 'Needs verification')
+        self.assertFalse(self.row['evidence'])
+        self.assertEqual(self.row['previous'][self.sha]['release'], 'v7.10')
+        self.assertIn((self.sha, 'shared patch-id'), a.REVIEW)
+        self.assertEqual(self.db['messages']['resend@example.org']['status'], 'Submitted')

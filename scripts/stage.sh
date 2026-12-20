@@ -8,8 +8,8 @@ git diff --exit-code --quiet
 test -z "$(git ls-files --others --exclude-standard)"
 git diff --cached --check -- data/ README.md CONTRIBUTIONS.md
 if git diff --cached --quiet; then
-    echo "changed=false" >> "$GITHUB_OUTPUT"
+    echo "changed=false" >> "${GITHUB_OUTPUT:-/dev/null}"
 else
     git diff --cached --stat
-    echo "changed=true" >> "$GITHUB_OUTPUT"
+    echo "changed=true" >> "${GITHUB_OUTPUT:-/dev/null}"
 fi

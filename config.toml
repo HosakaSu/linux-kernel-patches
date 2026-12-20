@@ -6,8 +6,11 @@ search = ['f:"Liu Changjie"', 's:"GPIO register range"', 'mid:20261103204305.321
 "netdev/net" = ["main"]
 "netdev/net-next" = ["main"]
 "mkl/linux-can" = ["main"]
-"mkl/linux-can-next" = ["main", "flexcan-spacemit"]
+"mkl/linux-can-next" = ["main"]
 "mmind/linux-rockchip" = ["for-next"]
 "atorgue/stm32" = ["stm32-next", "stm32-fixes"]
 "spacemit/linux" = ["dt-for-next", "fixes"]
 "phy/linux-phy" = ["next", "fixes"]
+
+[optional_branches]
+"mkl/linux-can-next" = ["flexcan-spacemit"]

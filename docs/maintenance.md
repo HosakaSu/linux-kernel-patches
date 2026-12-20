@@ -13,6 +13,10 @@ public-inbox's streaming mboxrd POST endpoint. It needs no private mailbox,
 lei database, GitHub token or kernel checkout. Only new Message-IDs add files.
 The separate phases are `sync`, `status`, `render` and `check`. The last two work
 offline. Keep hand-written README content outside the archive markers.
+Each configured address has a relay query. A search returning HTTP 404 with
+`No results found` counts as zero hits. The combined From and body searches
+must still find a verified submission. Malformed candidates appear in
+`.cache/review.tsv` by Message-ID or by SHA-256 if the ID is invalid.
 
 ## Recovery and corrections
 
@@ -32,7 +36,12 @@ offline. Keep hand-written README content outside the archive markers.
   `data/archive.json` together with the override, then render, check and review
   the diff. Recover damaged bytes from a verified Git revision.
 - Keep branch lists in `config.toml` aligned with Linux MAINTAINERS and
-  `git ls-remote --symref` on the canonical tree. The bare commit cache begins
+  `git ls-remote --symref` on the canonical tree. Put permanent refs in
+  `[branches]` and temporary topic refs for those trees in `[optional_branches]`.
+  A missing optional ref or removing it from configuration retires its evidence.
+  A failed lookup preserves existing evidence and fails the run. Mainline
+  matches supersede old maintainer refs without a review warning.
+- The bare commit cache begins
   120 days before the earliest archived email. A newly discovered older email
   extends the search. To rebuild, move `.cache` aside and rerun a full update.
   Check branch reachability with `git -C .cache/linux.git merge-base --is-ancestor SHA TIP`.
@@ -44,13 +53,17 @@ offline. Keep hand-written README content outside the archive markers.
   and RC tags do not count. An exact link with a changed diff requires the
   same author, identical paths and at least 60% overlap of substantive edits.
   Without a link only a unique author and stable patch-id match qualifies.
+  If a new revision makes that match ambiguous, inspect `previous` in the
+  index. Without other active evidence the status becomes Needs verification.
   Check changed refs and reverts separately in the history.
 
 ## Automation
 
 The scheduled run starts at 00:23 UTC (08:23 Singapore and Beijing). Dispatch
 on the default branch with `dry_run` first. The read-only job tests, updates,
-checks and reports changes. Only the commit job can push. If a run fails,
+checks and reports changes. The cache key tracks the configuration and
+archive index. It covers the bare Git repository and per-commit diff files.
+Only the commit job can push. If a run fails,
 inspect the failed step and summary, check source availability and mirror lag,
 then rerun on the latest default branch. For a corrupt cache, remove that
 Actions cache entry or change the cache key prefix. Respect branch protection

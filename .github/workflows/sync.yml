@@ -31,9 +31,11 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y git curl python3
       - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
-          path: .cache/linux.git
-          key: commits-v1-${{ github.run_id }}
-          restore-keys: commits-v1-
+          path: |
+            .cache/linux.git
+            .cache/*.diff-cache
+          key: commits-v2-${{ hashFiles('config.toml', 'data/archive.json') }}
+          restore-keys: commits-v2-
       - run: python3 -m unittest discover -s tests -v
       - run: python3 scripts/archive.py check
       - name: Sync, track, render and validate
