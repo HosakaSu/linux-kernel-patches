@@ -446,6 +446,38 @@ def remote_refs(*args):
             time.sleep(2 ** attempt)
 
 
+def fetch_gap(tree, branch, tip):
+    ref = f'refs/archive/{tree}/{branch}'
+    base = git('rev-parse', '--verify', ref)
+    require(all(re.fullmatch('[0-9a-f]{40}', s) for s in (base, tip)), 'invalid branch tip')
+    print(f'Fetching {tree}/{branch} from kernel.org at {tip}', flush=True)
+
+    # Omit thin-pack in Git protocol v2. The filtered mirror lacks delta bases.
+    def packet(line):
+        return f'{len(line)+5:04x}{line}\n'.encode()
+
+    request = (packet('command=fetch') + b'0001' + packet('no-progress') +
+               packet('want ' + tip) + packet('have ' + base) + packet('done') + b'0000')
+    response = io.BytesIO(run('curl', '-q', '-fsS', '--max-time', '60',
+                              '--max-filesize', '33554432', '-H', 'Git-Protocol: version=2',
+                              '-H', 'Content-Type: application/x-git-upload-pack-request',
+                              '--data-binary', '@-', KERNEL + tree + '.git/git-upload-pack',
+                              data=request))
+    section = packet('packfile')
+    require(response.read(len(section)) == section, 'missing Git packfile section')
+    pack = bytearray()
+    while (header := response.read(4)) != b'0000':
+        require(re.fullmatch(b'[0-9a-f]{4}', header), 'invalid Git packet length')
+        size = int(header, 16) - 5
+        require(size > 0 and response.read(1) == b'\x01', 'unexpected Git sideband')
+        pack.extend(response.read(size))
+    require(not response.read(1) and pack.startswith(b'PACK'), 'invalid Git pack')
+    git('index-pack', '--stdin', '--promisor', data=bytes(pack))
+    require(exists(tip), 'canonical commit missing from pack')
+    git('rev-list', '--count', tip, '^' + base)
+    git('update-ref', ref, tip, base)
+
+
 def refs(tree, branches, since):
     main = tree == MAIN
     optional = CONFIG.get('optional_branches', {}).get(tree, [])
@@ -459,7 +491,7 @@ def refs(tree, branches, since):
         if branch not in tips and branch not in optional:
             ERRORS.append(f'missing ref {tree}/{branch}')
     # Replication can trail a freshly advertised kernel.org branch tip.
-    for delay in ((0,) if main else (0, 30, 90, 180)):
+    for delay in ((0,) if main else (0, 30)):
         pending = [b for b in branches if b in tips and not exists(tips[b])]
         if not pending:
             break
@@ -474,6 +506,8 @@ def refs(tree, branches, since):
     result = {}
     for branch in branches:
         if branch in tips:
+            if not main and not exists(tips[branch]):
+                fetch_gap(tree, branch, tips[branch])
             require(exists(tips[branch]), f'{tree}/{branch} mirror lag, retry')
             result[tree,branch] = tips[branch]
     return result

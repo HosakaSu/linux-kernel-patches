@@ -46,7 +46,10 @@ must still find a verified submission. Malformed candidates appear in
   extends the search. To rebuild, move `.cache` aside and rerun a full update.
   Check branch reachability with `git -C .cache/linux.git merge-base --is-ancestor SHA TIP`.
   Filtered maintainer objects come from kernel.googlesource.com and must match
-  git.kernel.org tips. Missing diff objects fall back to GitHub or Gitiles by SHA.
+  git.kernel.org tips. If the mirror still lags after a 30-second retry, fetch
+  the missing commits directly from kernel.org using a non-thin Git pack
+  capped at 32 MiB. Check the advertised tip and history before advancing
+  the cache ref. Missing diff objects fall back to GitHub or Gitiles by SHA.
 - Submitted means a verified posting. Applied requires maintainer ancestry.
   Mainlined requires torvalds/linux master ancestry. Released also requires
   consecutive official release tags bracketing the commit. Stable backports

@@ -292,8 +292,32 @@ class TrackingTests(unittest.TestCase):
             self.assertEqual(fetch.call_count, 2)
             sleep.assert_called_once()
             exists.side_effect = lambda sha: sha == self.base
-            with self.assertRaisesRegex(ValueError, 'mirror lag'):
+            with patch.object(a, 'fetch_gap') as gap, self.assertRaisesRegex(ValueError, 'mirror lag'):
                 a.refs(self.tree, ['main'], '2026-01-01')
+            gap.assert_called_once_with(self.tree, 'topic', self.sha)
+
+    def test_canonical_git_pack(self):
+        pack = a.run('git', '-C', a.DB, 'pack-objects', '--stdout', '--revs',
+                     data=f'{self.sha}\n^{self.base}\n'.encode())
+        response = b'000dpackfile\n' + f'{len(pack)+5:04x}'.encode() + b'\x01' + pack + b'0000'
+        ref = 'refs/archive/' + self.tree + '/topic'
+        a.git('update-ref', ref, self.base)
+        run = a.run
+        def transport(*args, **kwargs):
+            if args[0] != 'curl':
+                return run(*args, **kwargs)
+            self.assertIn(b'want ' + self.sha.encode(), kwargs['data'])
+            self.assertIn(b'have ' + self.base.encode(), kwargs['data'])
+            return response
+        with patch.object(a, 'run', side_effect=transport):
+            intact = response
+            for response in (b'<html>', intact[:-6], intact.replace(b'\x01PACK', b'\x03PACK')):
+                with self.assertRaises(ValueError):
+                    a.fetch_gap(self.tree, 'topic', self.sha)
+                self.assertEqual(a.git('rev-parse', ref), self.base)
+            response = intact
+            a.fetch_gap(self.tree, 'topic', self.sha)
+            self.assertEqual(a.git('rev-parse', ref), self.sha)
 
     def test_revalidated_link_keeps_verified_patch_id(self):
         with patch.object(a, 'match', return_value=(self.row, 'Message-ID + patch-id')):
