@@ -1,0 +1,101 @@
+name: Sync Linux patches
+on:
+  schedule:
+    - cron: '23 0 * * *'
+  workflow_dispatch:
+    inputs:
+      full:
+        type: boolean
+        default: false
+      dry_run:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+concurrency:
+  group: linux-kernel-patches-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    outputs:
+      changed: ${{ steps.stage.outputs.changed }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y git curl python3
+      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: .cache/linux.git
+          key: commits-v1-${{ github.run_id }}
+          restore-keys: commits-v1-
+      - run: python3 -m unittest discover -s tests -v
+      - run: python3 scripts/archive.py check
+      - name: Sync, track, render and validate
+        env:
+          FULL: ${{ inputs.full == true }}
+        run: |
+          args=()
+          if [[ "$FULL" == true ]]; then args+=(--full); fi
+          python3 scripts/archive.py update "${args[@]}"
+      - id: stage
+        run: bash scripts/stage.sh
+      - if: inputs.dry_run != true && steps.stage.outputs.changed == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: archive
+          if-no-files-found: error
+          retention-days: 1
+          path: |
+            patches/
+            data/
+            README.md
+            CONTRIBUTIONS.md
+      - if: failure()
+        run: echo 'Sync failed. Check lore responses, branch tips and validation logs. No publication.' >> "$GITHUB_STEP_SUMMARY"
+
+  commit:
+    needs: sync
+    if: inputs.dry_run != true && needs.sync.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: archive
+          path: ${{ runner.temp }}/archive
+      - name: Validate and commit
+        run: |
+          cd "$RUNNER_TEMP/archive"
+          test -z "$(find . -type l -print -quit)"
+          cp -R patches data README.md CONTRIBUTIONS.md "$GITHUB_WORKSPACE/"
+          cd "$GITHUB_WORKSPACE"
+          bash scripts/stage.sh
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' \
+                -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+                commit -m 'Update public Linux patch archive'
+          fi
+      - name: Fast-forward default branch
+        env:
+          TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [[ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]]; then
+            export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+            GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+            export GIT_CONFIG_VALUE_0
+            git push origin "HEAD:refs/heads/$BRANCH"
+          fi
+      - if: failure()
+        run: echo 'Commit failed. Check archive integrity, new default branch commits and branch protection.' >> "$GITHUB_STEP_SUMMARY"

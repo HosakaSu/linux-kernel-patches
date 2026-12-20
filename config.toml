@@ -1,0 +1,13 @@
+emails = ["liucj1228@outlook.com", "liuchangjie1228@gmail.com"]
+search = ['f:"Liu Changjie"', 's:"GPIO register range"', 'mid:20261103204305.3211144-16-mkl@pengutronix.de']
+
+# Linux MAINTAINERS trees. Resolve branch tips at git.kernel.org.
+[branches]
+"netdev/net" = ["main"]
+"netdev/net-next" = ["main"]
+"mkl/linux-can" = ["main"]
+"mkl/linux-can-next" = ["main", "flexcan-spacemit"]
+"mmind/linux-rockchip" = ["for-next"]
+"atorgue/stm32" = ["stm32-next", "stm32-fixes"]
+"spacemit/linux" = ["dt-for-next", "fixes"]
+"phy/linux-phy" = ["next", "fixes"]

@@ -1,0 +1,15 @@
+exclude = []
+
+# Reviewed subject fragments for related revisions with broken Outlook threads.
+[series]
+"Taishan Pi 3M" = "rockchip/taishan-pi-3m"
+"RK3576 USB3 SSC" = "phy/rk3576-usb3-ssc"
+"MAE0621A" = "net/maxio-mae0621a"
+"STM32H7R" = "arm/stm32h7r7-art-pi2"
+"ART-Pi2" = "arm/stm32h7r7-art-pi2"
+"short uCAN end-of-list" = "can/peak-usb-short-ucan"
+"SpacemiT K1 CAN0" = "can/k1-flexcan"
+"spacemit: k1: describe the CAN0" = "riscv/k1-can0-dts"
+"spacemit: k1: fix the GPIO" = "riscv/k1-gpio"
+
+[message]

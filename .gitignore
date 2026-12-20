@@ -1,0 +1,7 @@
+.cache/
+.venv/
+__pycache__/
+*.log
+*.mbox*
+*.pyc
+archive-task.md
