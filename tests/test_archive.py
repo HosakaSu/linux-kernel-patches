@@ -283,6 +283,25 @@ class TrackingTests(unittest.TestCase):
         self.assertFalse(self.row['evidence'])
         self.assertTrue(any('ref changed' in why for _, why in a.REVIEW))
 
+    @patch('scripts.archive.time.sleep')
+    def test_mirror_lag_requires_canonical_tip(self, sleep):
+        with patch.object(a, 'git') as fetch, patch.object(a, 'exists') as exists:
+            exists.side_effect = lambda sha: sha == self.base or fetch.call_count >= 2
+            tips = a.refs(self.tree, ['main'], '2026-01-01')
+            self.assertEqual(tips[self.tree, 'topic'], self.sha)
+            self.assertEqual(fetch.call_count, 2)
+            sleep.assert_called_once()
+            exists.side_effect = lambda sha: sha == self.base
+            with self.assertRaisesRegex(ValueError, 'mirror lag'):
+                a.refs(self.tree, ['main'], '2026-01-01')
+
+    def test_revalidated_link_keeps_verified_patch_id(self):
+        with patch.object(a, 'match', return_value=(self.row, 'Message-ID + patch-id')):
+            self.assertEqual(self.track(), 'Applied')
+        with patch.object(a, 'match', return_value=(self.row, 'Message-ID + paths + edits')):
+            self.assertEqual(self.track(), 'Applied')
+        self.assertEqual(self.row['evidence'][0]['method'], 'Message-ID + patch-id')
+
     def test_topic_removed_from_config(self):
         self.assertEqual(self.track(), 'Applied')
         a.CONFIG['optional_branches'] = {}

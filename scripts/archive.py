@@ -455,17 +455,22 @@ def refs(tree, branches, since):
     lines = remote_refs('--symref', url, 'HEAD', *['refs/heads/' + b for b in branches]).splitlines()
     tips = {s.split()[1].removeprefix('refs/heads/'):s.split()[0] for s in lines
             if re.match(r'[a-f0-9]{40}\s+refs/heads/', s)}
-    fetch = []
     for branch in branches:
         if branch not in tips and branch not in optional:
             ERRORS.append(f'missing ref {tree}/{branch}')
-        elif branch in tips and not exists(tips[branch]):
-            fetch.append('+refs/heads/' + branch + ':refs/archive/' + tree + '/' + branch)
-    if fetch:
+    # Replication can trail a freshly advertised kernel.org branch tip.
+    for delay in ((0,) if main else (0, 30, 90, 180)):
+        pending = [b for b in branches if b in tips and not exists(tips[b])]
+        if not pending:
+            break
+        if delay:
+            print(f'{tree} waiting {delay}s for mirror replication', flush=True)
+            time.sleep(delay)
         # kernel.org does not advertise filtering. Verify mirror objects against canonical refs.
         shallow = ['--shallow-since=' + since] if main and not safe(DB + '/archive-start').exists() else []
         git('fetch', '--no-tags', '--filter=tree:0', *shallow,
-            'torvalds' if main else MIRROR + tree, *fetch, timeout=480)
+            'torvalds' if main else MIRROR + tree,
+            *['+refs/heads/' + b + ':refs/archive/' + tree + '/' + b for b in pending], timeout=480)
     result = {}
     for branch in branches:
         if branch in tips:
@@ -625,6 +630,10 @@ def status(db):
                             and n['sha'] == e['sha']), None)
             if current:
                 current['release'] = current['release'] or e['release']
+                # Gitiles can split hunks differently from git show for the same commit.
+                if (e['method'] == 'Message-ID + patch-id' and
+                        current['method'] == 'Message-ID + paths + edits'):
+                    current['method'] = e['method']
                 continue
             if mainlined and e['tree'] != MAIN:
                 continue
