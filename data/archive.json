@@ -298,7 +298,7 @@
         {
           "branch": "master",
           "method": "Message-ID + patch-id",
-          "release": null,
+          "release": "v7.4",
           "sha": "2d4c272e816a5b784f1fc7899256f8826df34edb",
           "tree": "torvalds/linux",
           "url": "https://github.com/torvalds/linux/commit/2d4c272e816a5b784f1fc7899256f8826df34edb"
@@ -321,7 +321,7 @@
       "revision": "v1",
       "series": "can/peak-usb-short-ucan",
       "sha256": "422dbec79ca096e9ee0a34d0b30df37127f6d986332f06e15e3e0e2d54818d4e",
-      "status": "Mainlined",
+      "status": "Released",
       "subject": "[PATCH net] can: peak_usb: accept short uCAN end-of-list records",
       "submitter": "liucj1228@outlook.com",
       "thread": "CH5PR19MB997156AB3BE253C3BE445223B0AC992@CH5PR19MB997156.namprd19.prod.outlook.com",

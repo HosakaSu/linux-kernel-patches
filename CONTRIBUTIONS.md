@@ -37,7 +37,7 @@ Each row links to the public email and its archived bytes. Numbers identify indi
 
 | Date | No. | Submission | Status | Evidence |
 |---|---|---|---|---|
-| 2026-10-19 | [1/1](patches/can/peak-usb-short-ucan/v1/0001-can-peak-usb-accept-short-ucan-end-of-list-records.patch) | [\[PATCH net\] can: peak\_usb: accept short uCAN end-of-list records](https://lore.kernel.org/all/CH5PR19MB997156AB3BE253C3BE445223B0AC992@CH5PR19MB997156.namprd19.prod.outlook.com/) | Mainlined | [torvalds/linux/master 2d4c272e816a](https://github.com/torvalds/linux/commit/2d4c272e816a5b784f1fc7899256f8826df34edb) Message-ID + patch-id<br>[forward](https://lore.kernel.org/all/20261103204305.3211144-16-mkl@pengutronix.de/) |
+| 2026-10-19 | [1/1](patches/can/peak-usb-short-ucan/v1/0001-can-peak-usb-accept-short-ucan-end-of-list-records.patch) | [\[PATCH net\] can: peak\_usb: accept short uCAN end-of-list records](https://lore.kernel.org/all/CH5PR19MB997156AB3BE253C3BE445223B0AC992@CH5PR19MB997156.namprd19.prod.outlook.com/) | Released | [torvalds/linux/master 2d4c272e816a](https://github.com/torvalds/linux/commit/2d4c272e816a5b784f1fc7899256f8826df34edb) Message-ID + patch-id v7.4<br>[forward](https://lore.kernel.org/all/20261103204305.3211144-16-mkl@pengutronix.de/) |
 
 ## arm/stm32h7r7-art-pi2 v2
 
