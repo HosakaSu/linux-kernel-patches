@@ -50,6 +50,14 @@
           "method": "Message-ID + patch-id",
           "release": null,
           "sha": "06ab0f65947e162f62963d3572306979f06747d2",
+          "tree": "mkl/linux-can-next",
+          "url": "https://git.kernel.org/pub/scm/linux/kernel/git/mkl/linux-can-next.git/commit/?id=06ab0f65947e162f62963d3572306979f06747d2"
+        },
+        {
+          "branch": "main",
+          "method": "Message-ID + patch-id",
+          "release": null,
+          "sha": "06ab0f65947e162f62963d3572306979f06747d2",
           "tree": "netdev/net-next",
           "url": "https://git.kernel.org/pub/scm/linux/kernel/git/netdev/net-next.git/commit/?id=06ab0f65947e162f62963d3572306979f06747d2"
         }
@@ -156,6 +164,14 @@
           "sha": "8a756008e2734f89d62ce871eac3042d386d7b10",
           "tree": "mkl/linux-can-next",
           "url": "https://git.kernel.org/pub/scm/linux/kernel/git/mkl/linux-can-next.git/commit/?id=8a756008e2734f89d62ce871eac3042d386d7b10"
+        },
+        {
+          "branch": "main",
+          "method": "Message-ID + paths + edits",
+          "release": null,
+          "sha": "1733520cdb291b85d96acf4be4755ba6af94cfa5",
+          "tree": "mkl/linux-can-next",
+          "url": "https://git.kernel.org/pub/scm/linux/kernel/git/mkl/linux-can-next.git/commit/?id=1733520cdb291b85d96acf4be4755ba6af94cfa5"
         },
         {
           "branch": "main",
@@ -349,6 +365,14 @@
           "method": "Message-ID + paths + edits",
           "release": null,
           "sha": "cffe95050620ae21dcbf505baacb2da9346fd912",
+          "tree": "mkl/linux-can-next",
+          "url": "https://git.kernel.org/pub/scm/linux/kernel/git/mkl/linux-can-next.git/commit/?id=cffe95050620ae21dcbf505baacb2da9346fd912"
+        },
+        {
+          "branch": "main",
+          "method": "Message-ID + paths + edits",
+          "release": null,
+          "sha": "cffe95050620ae21dcbf505baacb2da9346fd912",
           "tree": "netdev/net-next",
           "url": "https://git.kernel.org/pub/scm/linux/kernel/git/netdev/net-next.git/commit/?id=cffe95050620ae21dcbf505baacb2da9346fd912"
         }
@@ -394,6 +418,14 @@
           "sha": "4c9cf37f52b316ab2d828a77686839921040c819",
           "tree": "mkl/linux-can-next",
           "url": "https://git.kernel.org/pub/scm/linux/kernel/git/mkl/linux-can-next.git/commit/?id=4c9cf37f52b316ab2d828a77686839921040c819"
+        },
+        {
+          "branch": "main",
+          "method": "Message-ID + patch-id",
+          "release": null,
+          "sha": "49635d2564cc4778715e5ad0284d0239ab4b55ee",
+          "tree": "mkl/linux-can-next",
+          "url": "https://git.kernel.org/pub/scm/linux/kernel/git/mkl/linux-can-next.git/commit/?id=49635d2564cc4778715e5ad0284d0239ab4b55ee"
         },
         {
           "branch": "main",
