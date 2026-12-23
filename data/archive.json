@@ -30,6 +30,131 @@
       "version": 1,
       "via": "relay"
     },
+    "20261222-b4-tl3506-minievm-v1-0-c48bdb63d136@gmail.com": {
+      "author": "devnull+liuchangjie1228.gmail.com@kernel.org",
+      "change_id": "20261222-b4-tl3506-minievm-7ced9193d547",
+      "commit_text": "7d65866fd67e3733326de47848334d22da4b09ad82fbd3ec5b56afa8fc1296f1",
+      "date": "2026-12-22T23:54:26+08:00",
+      "delegated": false,
+      "evidence": [],
+      "files": [],
+      "forwards": [],
+      "id": "20261222-b4-tl3506-minievm-v1-0-c48bdb63d136@gmail.com",
+      "lore": "https://lore.kernel.org/all/20261222-b4-tl3506-minievm-v1-0-c48bdb63d136@gmail.com/",
+      "name": "Liu Changjie via B4 Relay",
+      "number": 0,
+      "patch_id": null,
+      "path": "patches/other/690a73454b6c34d5e381047cd4df7d57efbef25a94019f188add2b04a4797596/v1/0000-cover.eml",
+      "references": [],
+      "resend": false,
+      "revision": "v1",
+      "series": "other/690a73454b6c34d5e381047cd4df7d57efbef25a94019f188add2b04a4797596",
+      "sha256": "0c9e3f649c8278108236f6679e542540240a3a4a1cb96c15441f8ada2b9dd3af",
+      "status": "Cover",
+      "subject": "[PATCH 0/3] ARM: dts: rockchip: Add Tronlong TL3506-MiniEVM support",
+      "submitter": "liuchangjie1228@gmail.com",
+      "thread": "20261222-b4-tl3506-minievm-v1-0-c48bdb63d136@gmail.com",
+      "total": 3,
+      "version": 1,
+      "via": "relay"
+    },
+    "20261222-b4-tl3506-minievm-v1-1-c48bdb63d136@gmail.com": {
+      "author": "liuchangjie1228@gmail.com",
+      "change_id": "",
+      "commit_text": "462c440d3d26fa9a5c7fc357b2b9af6c8bccd1cad505ea95af94037850118154",
+      "date": "2026-12-22T23:54:27+08:00",
+      "delegated": false,
+      "evidence": [],
+      "files": [
+        "Documentation/devicetree/bindings/vendor-prefixes.yaml"
+      ],
+      "forwards": [],
+      "id": "20261222-b4-tl3506-minievm-v1-1-c48bdb63d136@gmail.com",
+      "lore": "https://lore.kernel.org/all/20261222-b4-tl3506-minievm-v1-1-c48bdb63d136@gmail.com/",
+      "name": "Liu Changjie",
+      "number": 1,
+      "patch_id": "8013dce367e469eeced5a1f041707a7b403b94e9",
+      "path": "patches/other/690a73454b6c34d5e381047cd4df7d57efbef25a94019f188add2b04a4797596/v1/0001-dt-bindings-vendor-prefixes-add-tronlong.patch",
+      "references": [
+        "20261222-b4-tl3506-minievm-v1-0-c48bdb63d136@gmail.com"
+      ],
+      "resend": false,
+      "revision": "v1",
+      "series": "other/690a73454b6c34d5e381047cd4df7d57efbef25a94019f188add2b04a4797596",
+      "sha256": "75a330e2a052a319799d26327fe858ad042bbd3c7cf4e966ca901b10bfe1bb07",
+      "status": "Submitted",
+      "subject": "[PATCH 1/3] dt-bindings: vendor-prefixes: Add Tronlong",
+      "submitter": "liuchangjie1228@gmail.com",
+      "thread": "20261222-b4-tl3506-minievm-v1-0-c48bdb63d136@gmail.com",
+      "total": 3,
+      "version": 1,
+      "via": "relay"
+    },
+    "20261222-b4-tl3506-minievm-v1-2-c48bdb63d136@gmail.com": {
+      "author": "liuchangjie1228@gmail.com",
+      "change_id": "",
+      "commit_text": "52e09bd3576633e2de8e9d1e8ed1957df21b8b33d6695152070aa8c25ddee040",
+      "date": "2026-12-22T23:54:28+08:00",
+      "delegated": false,
+      "evidence": [],
+      "files": [
+        "Documentation/devicetree/bindings/arm/rockchip.yaml"
+      ],
+      "forwards": [],
+      "id": "20261222-b4-tl3506-minievm-v1-2-c48bdb63d136@gmail.com",
+      "lore": "https://lore.kernel.org/all/20261222-b4-tl3506-minievm-v1-2-c48bdb63d136@gmail.com/",
+      "name": "Liu Changjie",
+      "number": 2,
+      "patch_id": "0e8e2e12cab79b7cb6bc20d12de203c5854d2ba5",
+      "path": "patches/other/690a73454b6c34d5e381047cd4df7d57efbef25a94019f188add2b04a4797596/v1/0002-dt-bindings-arm-rockchip-add-tronlong-tl3506-minievm.patch",
+      "references": [
+        "20261222-b4-tl3506-minievm-v1-0-c48bdb63d136@gmail.com"
+      ],
+      "resend": false,
+      "revision": "v1",
+      "series": "other/690a73454b6c34d5e381047cd4df7d57efbef25a94019f188add2b04a4797596",
+      "sha256": "cb29bc88a93918d249f39430bcc2681e828e0ae99ec7d07c850739c11915b20c",
+      "status": "Submitted",
+      "subject": "[PATCH 2/3] dt-bindings: arm: rockchip: Add Tronlong TL3506-MiniEVM",
+      "submitter": "liuchangjie1228@gmail.com",
+      "thread": "20261222-b4-tl3506-minievm-v1-0-c48bdb63d136@gmail.com",
+      "total": 3,
+      "version": 1,
+      "via": "relay"
+    },
+    "20261222-b4-tl3506-minievm-v1-3-c48bdb63d136@gmail.com": {
+      "author": "liuchangjie1228@gmail.com",
+      "change_id": "",
+      "commit_text": "d7276a2faea7dc10a0e300a6741004f32c4ad69b92ed6542d34b5f1c0cd673a2",
+      "date": "2026-12-22T23:54:29+08:00",
+      "delegated": false,
+      "evidence": [],
+      "files": [
+        "arch/arm/boot/dts/rockchip/Makefile",
+        "arch/arm/boot/dts/rockchip/rk3506j-tronlong-tl3506-minievm.dts"
+      ],
+      "forwards": [],
+      "id": "20261222-b4-tl3506-minievm-v1-3-c48bdb63d136@gmail.com",
+      "lore": "https://lore.kernel.org/all/20261222-b4-tl3506-minievm-v1-3-c48bdb63d136@gmail.com/",
+      "name": "Liu Changjie",
+      "number": 3,
+      "patch_id": "1302aec540e5886d052660a116229c87fc55e615",
+      "path": "patches/other/690a73454b6c34d5e381047cd4df7d57efbef25a94019f188add2b04a4797596/v1/0003-arm-dts-rockchip-add-tronlong-tl3506-minievm.patch",
+      "references": [
+        "20261222-b4-tl3506-minievm-v1-0-c48bdb63d136@gmail.com"
+      ],
+      "resend": false,
+      "revision": "v1",
+      "series": "other/690a73454b6c34d5e381047cd4df7d57efbef25a94019f188add2b04a4797596",
+      "sha256": "09948b2a6d19de1f3145c68eeef0e51dfbca3d353d4a9822de75fa9e9a4ab211",
+      "status": "Submitted",
+      "subject": "[PATCH 3/3] ARM: dts: rockchip: Add Tronlong TL3506-MiniEVM",
+      "submitter": "liuchangjie1228@gmail.com",
+      "thread": "20261222-b4-tl3506-minievm-v1-0-c48bdb63d136@gmail.com",
+      "total": 3,
+      "version": 1,
+      "via": "relay"
+    },
     "CH5PR19MB997156112D17AF95FBA48512ACAC4C2@CH5PR19MB997156.namprd19.prod.outlook.com": {
       "author": "liucj1228@outlook.com",
       "change_id": "",
@@ -46,20 +171,12 @@
           "url": "https://git.kernel.org/pub/scm/linux/kernel/git/mkl/linux-can-next.git/commit/?id=14f6cde94614ce1876b1d2eb5abd3e6163e4b6a0"
         },
         {
-          "branch": "main",
+          "branch": "master",
           "method": "Message-ID + patch-id",
           "release": null,
           "sha": "06ab0f65947e162f62963d3572306979f06747d2",
-          "tree": "mkl/linux-can-next",
-          "url": "https://git.kernel.org/pub/scm/linux/kernel/git/mkl/linux-can-next.git/commit/?id=06ab0f65947e162f62963d3572306979f06747d2"
-        },
-        {
-          "branch": "main",
-          "method": "Message-ID + patch-id",
-          "release": null,
-          "sha": "06ab0f65947e162f62963d3572306979f06747d2",
-          "tree": "netdev/net-next",
-          "url": "https://git.kernel.org/pub/scm/linux/kernel/git/netdev/net-next.git/commit/?id=06ab0f65947e162f62963d3572306979f06747d2"
+          "tree": "torvalds/linux",
+          "url": "https://github.com/torvalds/linux/commit/06ab0f65947e162f62963d3572306979f06747d2"
         }
       ],
       "files": [
@@ -81,7 +198,7 @@
       "revision": "v2",
       "series": "can/k1-flexcan",
       "sha256": "987ecc48a65ad9be8b0ed7815bdd2f29b687cf9616100a09cd08fb36ebfac2bb",
-      "status": "Applied",
+      "status": "Mainlined",
       "subject": "[PATCH can-next v2 2/4] can: flexcan: use 32-bit writes to initialize ECC RAM",
       "submitter": "liucj1228@outlook.com",
       "thread": "CH5PR19MB997156F41FAD95AC9CE2D38588AC4C2@CH5PR19MB997156.namprd19.prod.outlook.com",
@@ -166,20 +283,12 @@
           "url": "https://git.kernel.org/pub/scm/linux/kernel/git/mkl/linux-can-next.git/commit/?id=8a756008e2734f89d62ce871eac3042d386d7b10"
         },
         {
-          "branch": "main",
+          "branch": "master",
           "method": "Message-ID + paths + edits",
           "release": null,
           "sha": "1733520cdb291b85d96acf4be4755ba6af94cfa5",
-          "tree": "mkl/linux-can-next",
-          "url": "https://git.kernel.org/pub/scm/linux/kernel/git/mkl/linux-can-next.git/commit/?id=1733520cdb291b85d96acf4be4755ba6af94cfa5"
-        },
-        {
-          "branch": "main",
-          "method": "Message-ID + patch-id",
-          "release": null,
-          "sha": "1733520cdb291b85d96acf4be4755ba6af94cfa5",
-          "tree": "netdev/net-next",
-          "url": "https://git.kernel.org/pub/scm/linux/kernel/git/netdev/net-next.git/commit/?id=1733520cdb291b85d96acf4be4755ba6af94cfa5"
+          "tree": "torvalds/linux",
+          "url": "https://github.com/torvalds/linux/commit/1733520cdb291b85d96acf4be4755ba6af94cfa5"
         }
       ],
       "files": [
@@ -201,7 +310,7 @@
       "revision": "v2",
       "series": "can/k1-flexcan",
       "sha256": "0a081f7a2c79348c1bdbd9809b2b18d06bc0fc349242d7efebfe9e83d2a4934c",
-      "status": "Applied",
+      "status": "Mainlined",
       "subject": "[PATCH can-next v2 1/4] dt-bindings: can: flexcan: document the SpacemiT K1 controller",
       "submitter": "liucj1228@outlook.com",
       "thread": "CH5PR19MB997156F41FAD95AC9CE2D38588AC4C2@CH5PR19MB997156.namprd19.prod.outlook.com",
@@ -361,20 +470,12 @@
           "url": "https://git.kernel.org/pub/scm/linux/kernel/git/mkl/linux-can-next.git/commit/?id=e930a4ff9a9b4aced2632721e2320e04c384c4d0"
         },
         {
-          "branch": "main",
+          "branch": "master",
           "method": "Message-ID + paths + edits",
           "release": null,
           "sha": "cffe95050620ae21dcbf505baacb2da9346fd912",
-          "tree": "mkl/linux-can-next",
-          "url": "https://git.kernel.org/pub/scm/linux/kernel/git/mkl/linux-can-next.git/commit/?id=cffe95050620ae21dcbf505baacb2da9346fd912"
-        },
-        {
-          "branch": "main",
-          "method": "Message-ID + paths + edits",
-          "release": null,
-          "sha": "cffe95050620ae21dcbf505baacb2da9346fd912",
-          "tree": "netdev/net-next",
-          "url": "https://git.kernel.org/pub/scm/linux/kernel/git/netdev/net-next.git/commit/?id=cffe95050620ae21dcbf505baacb2da9346fd912"
+          "tree": "torvalds/linux",
+          "url": "https://github.com/torvalds/linux/commit/cffe95050620ae21dcbf505baacb2da9346fd912"
         }
       ],
       "files": [
@@ -396,7 +497,7 @@
       "revision": "v2",
       "series": "can/k1-flexcan",
       "sha256": "7e12efaa274d06dca98d5527b59a8341c948638bb9aa090c8aabc2d5af8ee514",
-      "status": "Applied",
+      "status": "Mainlined",
       "subject": "[PATCH can-next v2 3/4] can: flexcan: add support for SpacemiT K1 CAN0",
       "submitter": "liucj1228@outlook.com",
       "thread": "CH5PR19MB997156F41FAD95AC9CE2D38588AC4C2@CH5PR19MB997156.namprd19.prod.outlook.com",
@@ -420,20 +521,12 @@
           "url": "https://git.kernel.org/pub/scm/linux/kernel/git/mkl/linux-can-next.git/commit/?id=4c9cf37f52b316ab2d828a77686839921040c819"
         },
         {
-          "branch": "main",
+          "branch": "master",
           "method": "Message-ID + patch-id",
           "release": null,
           "sha": "49635d2564cc4778715e5ad0284d0239ab4b55ee",
-          "tree": "mkl/linux-can-next",
-          "url": "https://git.kernel.org/pub/scm/linux/kernel/git/mkl/linux-can-next.git/commit/?id=49635d2564cc4778715e5ad0284d0239ab4b55ee"
-        },
-        {
-          "branch": "main",
-          "method": "Message-ID + patch-id",
-          "release": null,
-          "sha": "49635d2564cc4778715e5ad0284d0239ab4b55ee",
-          "tree": "netdev/net-next",
-          "url": "https://git.kernel.org/pub/scm/linux/kernel/git/netdev/net-next.git/commit/?id=49635d2564cc4778715e5ad0284d0239ab4b55ee"
+          "tree": "torvalds/linux",
+          "url": "https://github.com/torvalds/linux/commit/49635d2564cc4778715e5ad0284d0239ab4b55ee"
         }
       ],
       "files": [
@@ -455,7 +548,7 @@
       "revision": "v2",
       "series": "can/k1-flexcan",
       "sha256": "75437c7badeeee9bdb2afae6916ce7d450ca9c0c2b7b8b4a3b99134b436ae1bc",
-      "status": "Applied",
+      "status": "Mainlined",
       "subject": "[PATCH can-next v2 4/4] can: flexcan: document SpacemiT K1 hardware features",
       "submitter": "liucj1228@outlook.com",
       "thread": "CH5PR19MB997156F41FAD95AC9CE2D38588AC4C2@CH5PR19MB997156.namprd19.prod.outlook.com",

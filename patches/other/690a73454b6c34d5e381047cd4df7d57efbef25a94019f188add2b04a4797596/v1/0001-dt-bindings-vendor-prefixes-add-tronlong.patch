@@ -1,0 +1,137 @@
+Authentication-Results: smtp.subspace.kernel.org; arc=pass header.oldest-pass=0 smtp.remote-ip=100.103.45.18
+ARC-Seal: i=2; d=subspace.kernel.org; s=arc20261015; a=rsa-sha256; cv=pass;
+	t=1797954874;
+	b=12r+USrtYEG38YPJVhlC1uWuto4hQ4rQ4Bt21LIVf2uzvFT1nf2R8ctT7RwzVbYR7QKe
+	 vmM41q7EaedlrTeGORVxps4z7UBQ64ZHy4rCQ3p9euLxKOYrAxzff2qgW5jRVlzSHKF9K
+	 0DOTTyYfofAyZnwRFFcBBBzL4b2n47fGQn2ZAL2TgOFNYNbeCn1EpgwFNamu+YS+iwa1C
+	 2XdK1M/afkKxCej4gqEpOsPaMJS8n7bSwz/JYioTjufbMaSLbqmaRIMZFtBx77bkeA7dY
+	 xBUnrdlkhfjI3R2hkC4A8GagQOXvSpNM6K67n1LHVVT1qFBL4DkkOeuev1HAQJBXHFw==
+ARC-Message-Signature: i=2; d=subspace.kernel.org; s=arc20261015;
+	a=rsa-sha256; c=relaxed/relaxed; t=1797954874;
+	h=Received:DKIM-Signature:Received:From:Date:Subject:MIME-Version:
+	 Content-Type:Message-Id:References:In-Reply-To:To:Cc:X-Mailer:
+	 X-Developer-Signature:X-Developer-Key:X-Endpoint-Received:
+	 X-Original-From:Reply-To:Content-Transfer-Encoding;
+	bh=X62+8Q9jek6M0EjlQO9kKK4I688uGA8PqbvmDFww7F0=;
+	b=IWy11h+9bzuQ5uwyCBHwLI6MRNiyFvGdYbmjndTlGV4e+JJXcCHipNWygj4Q2iDxDMVd
+	 +tTuFe3xi1dZCbBqBMLwjC2t9DGH4Ehb6WPAh61GV8xEwFwAwCWtq8KL+byojBqIQLmI5
+	 D8KTDPuyDVWbYGHQqDV+le/BBV4UDgFi+gltOqnJRVtbqTZeZraGFg6hQX+l/irOoHZ8G
+	 Lz0VjwSl9JbcaKtc7ItVc29CvsKWhygLM1eZTCHMUUmX2HzJTBazqhb2ppgu20LSSJpbb
+	 8ew3ysJblnAz4wDP4v7sNmVG9p2l/F1nlYzbXln0hwWYRiAZGdXEh3D+3lCANgeCU6w==
+ARC-Authentication-Results: i=2; smtp.subspace.kernel.org; 
+	dkim=pass header.d=kernel.org header.i=@kernel.org header.a=rsa-sha256 header.s=k20260515 header.b=CktqInjm;
+	arc=pass header.oldest-pass=0 smtp.remote-ip=100.103.45.18
+Received: from smtp.kernel.org (quasi.space.kernel.org [100.103.45.18])
+	(using TLSv1.3 with cipher TLS_AES_256_GCM_SHA384 (256/256 bits)
+	 key-exchange X25519 server-signature ECDSA (prime256v1))
+	(No client certificate requested)
+	by smtp.subspace.kernel.org (Postfix) with ESMTPS id 2547F606A31A;
+	Tue, 22 Dec 2026 15:54:33 +0000 (UTC)
+Authentication-Results: smtp.subspace.kernel.org;
+	dkim=pass (2048-bit key) header.d=kernel.org header.i=@kernel.org header.a=rsa-sha256 header.s=k20260515 header.b=CktqInjm
+Authentication-Results: smtp.kernel.org; arc=none smtp.remote-ip=100.80.115.77
+ARC-Seal: i=1; d=kernel.org; s=arc20260519; a=rsa-sha256; cv=none;
+	t=1797954873;
+	b=nGPZD8040S76oviB90c/7xDO9T/1p8zQcrDFASBSRn5ps1boyuHHCv6h74+7LLAFpY7c
+	 QKjCpTCm2z+soBOChJC8z2UI98sQs3Bm/cyIaXP10RDO9JimeCFHVdJDVgOv3i6RU8f8Z
+	 0a1sa0vKcrmn+fYr+G46dZpGND1jb6mCjiH9n9g0eOKIf4R6Z/NvOm36pvgqfTwLy+AGq
+	 qJdEpM+mauCqaQ1kYAmPMDmoy2xJQKlWmC2pPJ133b/Rqnsiban9WBGEM9hjX+F4V9jXb
+	 VWSTxN4BYSmDxjKXu0pC/AggCByTAna9BYd4WXQozpFngspEaLW42fcxpzJBf8TueOg==
+ARC-Message-Signature: i=1; d=kernel.org; s=arc20260519; a=rsa-sha256;
+	c=relaxed/relaxed; t=1797954873;
+	h=DKIM-Signature:Received:From:Date:Subject:MIME-Version:Content-Type:
+	 Message-Id:References:In-Reply-To:To:Cc:X-Mailer:
+	 X-Developer-Signature:X-Developer-Key:X-Endpoint-Received:
+	 X-Original-From:Reply-To:Content-Transfer-Encoding;
+	bh=X62+8Q9jek6M0EjlQO9kKK4I688uGA8PqbvmDFww7F0=;
+	b=GAUXIrGs0mBSLsW97e6fMc5/d4dBH/FzDpQg0OQVRlqttWo6IZmOlzNxhw4Ocb7xYgBY
+	 ITNjDufOEZj5OAqk/vKnuSSbFtL1xXRKM4Fs94EtDk8xCaiXlVIK/u1eDL9BDknP/Ps4M
+	 BtsQqjxpDzgqwbNIdbT1tO4jr+rDuvagLOLtdKMnZUg1+4nrQP3x4wM8OvdY6TnAFfmzW
+	 BcEHiPLIxS1IM0aGB68qnfjkGS28K9/diseynneKwBXZlsrEPcY4hKSxDYjZtfQfuhVcO
+	 oNrUVyQWmQjj4Vlz9u9q1HXX0XAciKGMpO69IvqhHCxhVyAbGmjP+PAF4scbjvhNNNw==
+ARC-Authentication-Results: i=1; smtp.kernel.org; 
+	arc=none smtp.remote-ip=100.80.115.77
+Received: from lkml.kernel.org (nexus.subspace.kernel.org [100.80.115.77])
+	(using TLSv1.3 with cipher TLS_AES_256_GCM_SHA384 (256/256 bits)
+	 key-exchange X25519 server-signature ECDSA (prime256v1) server-digest SHA256)
+	(No client certificate requested)
+	by smtp.kernel.org (Postfix) with ESMTPS id 500F81F000DA;
+	Tue, 22 Dec 2026 15:54:33 +0000 (UTC)
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=kernel.org;
+	s=k20260515; t=1797954873;
+	bh=X62+8Q9jek6M0EjlQO9kKK4I688uGA8PqbvmDFww7F0=;
+	h=From:Date:Subject:References:In-Reply-To:To:Cc:Reply-To;
+	b=CktqInjmw36M8ShnVoLJqEd06d3LR72Co+qtcsEaFVYDa0DNYYvClpQRIsTkFbjr6
+	 idduPDt/wYYLygb2iJxJjKD6+mfoH/Piz11RDao2yALNfvPBfp+ML7TBPCcQ9icPiG
+	 j9rDoBerD+jRsOW+RPEFlUMWtR/hxbwlcngMhOeo0ngde9wBlgygxDEptp225dPVXW
+	 KT45pHHf4KeREDfRjHc2/kM1rqh+VWaLcdqZwQziYWehHA1bO9kbdgsUyCLzP8lb0d
+	 Eo86O58ODP0mPfmJ8AWl3JbHPzdH62c4tTK6gw41auiSMfVP7rCHzl92JIfIdkQhR7
+	 asD1JjxIbqOeA==
+Received: from nexus.subspace.kernel.org (localhost [IPv6:::1])
+	by lkml.kernel.org (Postfix) with ESMTP id CF9F95685B;
+	Tue, 22 Dec 2026 15:54:32 +0000 (UTC)
+From: Liu Changjie via B4 Relay <devnull+liuchangjie1228.gmail.com@kernel.org>
+Date: Tue, 22 Dec 2026 23:54:27 +0800
+Subject: [PATCH 1/3] dt-bindings: vendor-prefixes: Add Tronlong
+X-Mailing-List: devicetree@vger.kernel.org
+List-Id: <devicetree.vger.kernel.org>
+List-Post: <mailto:devicetree@vger.kernel.org>
+List-Help: <mailto:devicetree+help@vger.kernel.org>
+List-Subscribe: <mailto:devicetree+subscribe@vger.kernel.org>
+List-Unsubscribe: <mailto:devicetree+unsubscribe@vger.kernel.org>
+List-Owner: <mailto:devicetree+owner@vger.kernel.org>
+Precedence: list
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+Message-Id: <20261222-b4-tl3506-minievm-v1-1-c48bdb63d136@gmail.com>
+References: <20261222-b4-tl3506-minievm-v1-0-c48bdb63d136@gmail.com>
+In-Reply-To: <20261222-b4-tl3506-minievm-v1-0-c48bdb63d136@gmail.com>
+To: Heiko Stuebner <heiko@sntech.de>, Rob Herring <robh@kernel.org>, 
+ Krzysztof Kozlowski <krzk+dt@kernel.org>, 
+ Conor Dooley <conor+dt@kernel.org>
+Cc: Jonas Karlman <jonas@kwiboo.se>, linux-rockchip@lists.infradead.org, 
+ linux-arm-kernel@lists.infradead.org, devicetree@vger.kernel.org, 
+ linux-kernel@vger.kernel.org
+X-Mailer: b4 0.15.2
+X-Developer-Signature: v=1; a=ed25519-sha256; t=1797954870; l=895;
+ i=liuchangjie1228@gmail.com; s=20261130; h=from:subject:message-id;
+ bh=IQOhMkEQKIGLkhzGKPRX3sluJjcNeprgrZsJSNTG7iE=;
+ b=a+OrAIwgwVbLEszcB5of0IuDmCeVjvq02wBta7xNrmqoKxX0MpXs1XfH0YaXc60Yo1d0oqGP6
+ s/rJjW24LV6AB7fFqkwZlRuU5k8omy6Ys0bCrtbH7IzOE6D19aKpWue
+X-Developer-Key: i=liuchangjie1228@gmail.com; a=ed25519;
+ pk=i6BFrdiJNG0UOwuAiyXtF9ecxYEuqwWBjlQd1+CLrx4=
+X-Endpoint-Received: by B4 Relay for liuchangjie1228@gmail.com/20261130
+ with auth_id=1931
+X-Original-From: Liu Changjie <liuchangjie1228@gmail.com>
+Reply-To: liuchangjie1228@gmail.com
+Content-Transfer-Encoding: 7bit
+
+From: Liu Changjie <liuchangjie1228@gmail.com>
+
+Add a prefix for Guangzhou Tronlong Electronic Technology Co., Ltd.,
+a manufacturer of embedded modules and evaluation boards.
+
+Signed-off-by: Liu Changjie <liuchangjie1228@gmail.com>
+---
+ Documentation/devicetree/bindings/vendor-prefixes.yaml | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/vendor-prefixes.yaml b/Documentation/devicetree/bindings/vendor-prefixes.yaml
+index 3dbc42c2a..b939d50da 100644
+--- a/Documentation/devicetree/bindings/vendor-prefixes.yaml
++++ b/Documentation/devicetree/bindings/vendor-prefixes.yaml
+@@ -1813,6 +1813,8 @@ patternProperties:
+     description: Traverse Technologies Australia Pty Ltd
+   "^tronfy,.*":
+     description: Tronfy
++  "^tronlong,.*":
++    description: Guangzhou Tronlong Electronic Technology Co., Ltd.
+   "^tronsmart,.*":
+     description: Tronsmart
+   "^truly,.*":
+
+-- 
+2.98.0
+
+
+
